@@ -32,13 +32,22 @@ alter table slots enable row level security;
 alter table bookings enable row level security;
 alter table stripe_events enable row level security;
 
+-- Prenota uno slot libero OPPURE uno 'held' il cui blocco è scaduto da più di 2 minuti
+-- (il webhook checkout.session.expired può non arrivare). I 2 minuti di margine evitano
+-- di riassegnare lo slot mentre una sessione Stripe sta per chiudersi.
+-- Concorrenza: è un solo UPDATE; Postgres blocca la riga e chi arriva dopo rilegge
+-- held_until già spostato in avanti, quindi non trova più la riga → null → 409.
 create or replace function reserve_slot(p_slot bigint, p_name text, p_email text)
 returns bigint language plpgsql as $$
 declare v_id bigint;
 begin
   update slots set status = 'held', held_until = now() + interval '31 minutes'
-   where id = p_slot and starts_at > now() and status = 'free';
+   where id = p_slot and starts_at > now()
+     and (status = 'free'
+          or (status = 'held' and held_until < now() - interval '2 minutes'));
   if not found then return null; end if;
+  -- La prenotazione pendente del blocco scaduto non vale più
+  update bookings set status = 'expired' where slot_id = p_slot and status = 'pending';
   insert into bookings (slot_id, student_name, student_email)
   values (p_slot, p_name, p_email) returning id into v_id;
   return v_id;

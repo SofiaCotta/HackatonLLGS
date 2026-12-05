@@ -3,17 +3,34 @@ import { supabaseAdmin, EMAIL_RE, UUID_RE } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-// GET /api/slots → elenco degli slot liberi e futuri (senza email né token dei tutor)
+// Supabase restituisce al massimo 1000 righe per richiesta: leggiamo a pagine
+// finché ce ne sono, così l'elenco non ha limiti.
+const PAGE = 1000;
+
+// GET /api/slots → elenco degli slot prenotabili e futuri (senza email né token dei tutor).
+// Prenotabile = 'free', oppure 'held' con blocco scaduto da più di 2 minuti
+// (stessa regola di reserve_slot in supabase.sql).
 export async function GET() {
   try {
-    const { data, error } = await supabaseAdmin()
-      .from('slots')
-      .select('id, tutor_name, subject, starts_at, price_cents')
-      .eq('status', 'free')
-      .gt('starts_at', new Date().toISOString())
-      .order('starts_at', { ascending: true });
-    if (error) throw error;
-    return NextResponse.json({ slots: data });
+    const now = new Date();
+    const holdCutoff = new Date(now.getTime() - 2 * 60 * 1000).toISOString();
+    const slots: Record<string, unknown>[] = [];
+
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabaseAdmin()
+        .from('slots')
+        .select('id, tutor_name, subject, starts_at, price_cents')
+        .or(`status.eq.free,and(status.eq.held,held_until.lt.${holdCutoff})`)
+        .gt('starts_at', now.toISOString())
+        .order('starts_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      slots.push(...data);
+      if (data.length < PAGE) break;
+    }
+
+    return NextResponse.json({ slots });
   } catch (e) {
     console.error('GET /api/slots', e);
     return NextResponse.json({ error: 'Qualcosa non ha funzionato. Riprova.' }, { status: 500 });
