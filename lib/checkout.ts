@@ -12,6 +12,20 @@ export function stripe(): Stripe {
   return client;
 }
 
+// Indirizzo del sito per success_url / cancel_url.
+// Usa APP_URL; ma se su Vercel APP_URL punta a localhost (copiato da .env.local),
+// usa il dominio di produzione che Vercel fornisce in automatico.
+function baseUrl(): string {
+  const appUrl = process.env.APP_URL?.trim().replace(/\/+$/, '');
+  const vercelHost =
+    process.env.VERCEL_ENV === 'production'
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+      : process.env.VERCEL_URL;
+  if (appUrl && !(vercelHost && /localhost|127\.0\.0\.1/.test(appUrl))) return appUrl;
+  if (vercelHost) return `https://${vercelHost}`;
+  throw new Error('APP_URL mancante');
+}
+
 // /api/book chiama questa funzione dopo aver bloccato lo slot (reserve_slot, 31 minuti).
 // Crea la sessione Stripe Checkout e ne restituisce l'url.
 // Se lancia un errore, /api/book libera slot e prenotazione (status 'expired' / 'free').
@@ -20,8 +34,7 @@ export async function createCheckout(
   slotId: number,
   email: string
 ): Promise<string> {
-  const appUrl = process.env.APP_URL?.replace(/\/+$/, '');
-  if (!appUrl) throw new Error('APP_URL mancante');
+  const appUrl = baseUrl();
 
   const db = supabaseAdmin();
 

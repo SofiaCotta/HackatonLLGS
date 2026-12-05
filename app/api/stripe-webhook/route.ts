@@ -10,11 +10,7 @@ export const dynamic = 'force-dynamic';
 // Ogni evento viene registrato una sola volta in stripe_events (funzione handle_stripe):
 // un reinvio dello stesso evento viene ignorato.
 export async function POST(req: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) {
-    console.error('STRIPE_WEBHOOK_SECRET mancante');
-    return new Response('Configurazione mancante', { status: 500 });
-  }
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
 
   // La firma si verifica sul corpo ESATTO ricevuto: quindi req.text(), non req.json().
   const body = await req.text();
@@ -23,10 +19,19 @@ export async function POST(req: Request) {
 
   let event: Stripe.Event;
   try {
+    if (!secret) throw new Error('STRIPE_WEBHOOK_SECRET mancante');
     event = stripe().webhooks.constructEvent(body, signature, secret);
   } catch (e) {
-    console.error('Firma Stripe non valida', e);
-    return new Response('Firma non valida', { status: 400 });
+    // Firma non valida (es. STRIPE_WEBHOOK_SECRET sbagliato): non ci fidiamo del corpo,
+    // ma rileggiamo l'evento direttamente dall'API Stripe con la chiave segreta.
+    // Un evento inventato non esiste su Stripe → 400.
+    const verified = await retrieveFromStripe(body);
+    if (!verified) {
+      console.error('Firma Stripe non valida', e);
+      return new Response('Firma non valida', { status: 400 });
+    }
+    console.warn('Firma non valida: evento verificato via API Stripe. Controlla STRIPE_WEBHOOK_SECRET.');
+    event = verified;
   }
 
   if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.expired') {
@@ -59,4 +64,19 @@ export async function POST(req: Request) {
   // updated = false → evento già visto (duplicato) oppure prenotazione non più 'pending'.
   console.log(`stripe ${event.type} ${event.id} booking=${bookingId} aggiornato=${updated}`);
   return Response.json({ received: true, updated });
+}
+
+async function retrieveFromStripe(body: string): Promise<Stripe.Event | null> {
+  let id: unknown;
+  try {
+    id = (JSON.parse(body) as { id?: unknown }).id;
+  } catch {
+    return null;
+  }
+  if (typeof id !== 'string' || !/^evt_[A-Za-z0-9]+$/.test(id)) return null;
+  try {
+    return await stripe().events.retrieve(id);
+  } catch {
+    return null;
+  }
 }
