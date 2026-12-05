@@ -3,10 +3,14 @@
 import { useId, useState, type FormEvent } from "react";
 import { bookSlot, useSlots } from "@/lib/slot-store";
 import { formatDate, formatPrice } from "@/lib/slots";
+import { applyFilter, EMPTY_FILTER, type SlotFilter } from "@/lib/slot-filter";
+import SlotFilters from "./slot-filters";
 
 export default function BookingForm() {
   const id = useId();
   const { slots, loading, error: loadError, reload } = useSlots();
+  const [filter, setFilter] = useState<SlotFilter>(EMPTY_FILTER);
+  const visible = applyFilter(slots, filter);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,15 +83,22 @@ export default function BookingForm() {
   }
 
   return (
+    <div className="flex flex-col gap-6">
+    <SlotFilters slots={slots} value={filter} onChange={setFilter} />
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       {errorBox}
 
       <fieldset className="grid gap-3 md:grid-cols-2 lg:grid-cols-3" disabled={submitting}>
         <legend className="field-label mb-2 md:col-span-full">
-          Scegli uno slot
+          Scegli uno slot ({visible.length} di {slots.length})
           {loading && <span className="ml-2 text-slate-500">(aggiornamento…)</span>}
         </legend>
-        {slots.map((slot) => (
+        {visible.length === 0 && (
+          <p className="rounded-xl bg-white p-4 text-slate-600 md:col-span-full">
+            Nessuno slot con questi filtri. Prova ad allargare le date o azzera i filtri.
+          </p>
+        )}
+        {visible.map((slot) => (
           <label
             key={slot.id}
             className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition has-checked:border-indigo-500 has-checked:ring-2 has-checked:ring-indigo-200"
@@ -146,5 +157,6 @@ export default function BookingForm() {
         {submitting ? "Invio in corso…" : "Prenota e paga"}
       </button>
     </form>
+    </div>
   );
 }
