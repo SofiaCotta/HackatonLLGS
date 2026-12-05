@@ -51,11 +51,43 @@ export async function POST(req: Request) {
     return NextResponse.json({ url, bookingId });
   } catch (e) {
     // Se Stripe dà errore, liberiamo slot e prenotazione
-    console.error('createCheckout', e);
+    const why = checkoutFailure(e);
+    console.error(`[pagamento] booking=${bookingId} slot=${slotId} causa=${why.code}: ${why.log}`);
     await db.from('bookings').update({ status: 'expired' }).eq('id', bookingId).eq('status', 'pending');
     await db.from('slots').update({ status: 'free', held_until: null }).eq('id', slotId).eq('status', 'held');
-    return NextResponse.json({ error: 'Il pagamento non è disponibile. Riprova tra poco.' }, { status: 502 });
+    return NextResponse.json(
+      { error: why.message, code: why.code },
+      { status: why.code === 'stripe_config' ? 503 : 502 }
+    );
   }
+}
+
+// Traduce l'errore di createCheckout: causa vera nei log, messaggio chiaro all'utente.
+// Non mette mai chiavi né dettagli interni nella risposta.
+function checkoutFailure(e: unknown): { code: string; log: string; message: string } {
+  const err = e as { type?: string; message?: string; statusCode?: number };
+  const msg = err?.message ?? String(e);
+  const released = "L'orario non è stato bloccato: puoi riprovare.";
+
+  if (/STRIPE_SECRET_KEY mancante|APP_URL mancante/.test(msg) || err?.type === 'StripeAuthenticationError') {
+    return {
+      code: 'stripe_config',
+      log: `${msg} → controlla STRIPE_SECRET_KEY (sk_test valida) e APP_URL nelle variabili del server`,
+      message: `Il pagamento online non è ancora configurato su questo sito. ${released}`,
+    };
+  }
+  if (err?.type?.startsWith('Stripe')) {
+    return {
+      code: 'stripe_error',
+      log: `${err.type} (${err.statusCode ?? '-'}): ${msg}`,
+      message: `Stripe non ha risposto correttamente. ${released}`,
+    };
+  }
+  return {
+    code: 'checkout_error',
+    log: msg,
+    message: `Non siamo riusciti a preparare il pagamento. ${released}`,
+  };
 }
 
 function bad(message: string) {
