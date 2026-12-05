@@ -76,8 +76,8 @@ export async function createCheckout(
     metadata: { booking_id: String(bookingId) },
     // 31 minuti: il minimo di Stripe è 30, e lo slot resta 'held' per 31.
     expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
-    success_url: `${appUrl}/successo`,
-    cancel_url: `${appUrl}/annullato`,
+    success_url: `${appUrl}/successo?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${appUrl}/annullato?session_id={CHECKOUT_SESSION_ID}`,
   });
 
   // Colleghiamo la sessione alla prenotazione.

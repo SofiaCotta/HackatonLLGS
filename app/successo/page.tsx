@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import SuccessStatus from "./success-status";
 
-export const metadata: Metadata = { title: "Pagamento in verifica" };
+export const metadata: Metadata = { title: "Conferma prenotazione" };
 
-export default function SuccessoPage() {
-  return (
-    <section className="flex flex-col gap-6 pt-8 text-center">
-      <div className="mx-auto size-12 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" aria-hidden />
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Stiamo verificando il pagamento</h1>
-        <p className="text-slate-600">
-          Ti scriveremo via email appena la prenotazione sarà confermata.
-        </p>
-      </div>
-      <Link href="/" className="btn-secondary">
-        Torna alla home
-      </Link>
-    </section>
-  );
+export default async function SuccessoPage(props: PageProps<"/successo">) {
+  const { session_id } = await props.searchParams;
+  const sessionId = typeof session_id === "string" ? session_id : null;
+  return <SuccessStatus sessionId={sessionId} />;
 }
