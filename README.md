@@ -19,10 +19,12 @@ La prenotazione passa dalla funzione Postgres `reserve_slot`, che esegue **un so
 
 ```sql
 update slots set status = 'held', held_until = now() + interval '31 minutes'
- where id = p_slot and starts_at > now() and status = 'free';
+ where id = p_slot and starts_at > now()
+   and (status = 'free'
+        or (status = 'held' and held_until < now() - interval '2 minutes'));
 ```
 
-Postgres blocca la riga durante l'aggiornamento: con 20 richieste in parallelo solo la prima trova lo slot `free`; le altre ricevono `null` e l'API risponde **409**. Un indice unico parziale (`one_active_booking`) impedisce comunque due prenotazioni attive sullo stesso slot. Lo slot resta riservato 31 minuti (una sessione Stripe dura almeno 30) e torna libero con l'evento `checkout.session.expired`.
+Postgres blocca la riga durante l'aggiornamento: con 20 richieste in parallelo solo la prima trova lo slot `free`; le altre ricevono `null` e l'API risponde **409**. Un indice unico parziale (`one_active_booking`) impedisce comunque due prenotazioni attive sullo stesso slot. Lo slot resta riservato 31 minuti (una sessione Stripe dura almeno 30) e torna libero con l'evento `checkout.session.expired`; se il webhook non arriva, dopo la scadenza (più 2 minuti di margine) lo slot torna comunque prenotabile e la vecchia prenotazione pendente viene segnata `expired`. Gli slot sono illimitati: `GET /api/slots` legge a pagine da 1000.
 
 Test: `node test.mjs https://<sito>.vercel.app <id_slot_libero>` → atteso **1 risposta 200 e 19 risposte 409**.
 
