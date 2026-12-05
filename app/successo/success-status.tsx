@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/slots";
+import CalendarButtons from "@/lib/calendar-buttons";
 
 type Booking = { subject: string; tutorName: string; startsAt: string; priceCents: number };
 type State =
@@ -112,6 +113,14 @@ export default function SuccessStatus({ sessionId }: { sessionId: string | null 
             <Link href="/" className="btn-secondary">Torna alla home</Link>
             <Link href="/prenota" className="btn-primary">Prenota un&apos;altra lezione</Link>
           </div>
+          <CalendarButtons
+            uid={sessionId}
+            event={{
+              title: `Lezione di ${state.subject} con ${state.tutorName}`,
+              startsAt: state.startsAt,
+              details: `Lezione di ${state.subject} con ${state.tutorName} (60 minuti). Prezzo: ${formatPrice(state.priceCents)}. Prenotata su Peer Up Sapienza.`,
+            }}
+          />
         </Box>
       );
     case "expired":

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchDashboard, type Dashboard } from "@/lib/slot-store";
 import { formatDate, formatPrice } from "@/lib/slots";
+import CalendarButtons from "@/lib/calendar-buttons";
 
 const STATUS_LABEL = {
   free: "Libero",
@@ -93,6 +94,19 @@ export default function DashboardView({ token }: { token: string }) {
               {STATUS_LABEL[slot.status] ?? slot.status}
               {slot.student && ` · ${slot.student.name} (${slot.student.email})`}
             </span>
+            {slot.status === "booked" && (
+              <div className="pt-2">
+                <CalendarButtons
+                  compact
+                  uid={`slot-${slot.id}`}
+                  event={{
+                    title: `Lezione di ${slot.subject}${slot.student ? ` con ${slot.student.name}` : ""}`,
+                    startsAt: slot.startsAt,
+                    details: `Lezione di ${slot.subject} (60 minuti). Prezzo: ${formatPrice(slot.priceCents)}. Prenotata su Peer Up Sapienza.`,
+                  }}
+                />
+              </div>
+            )}
           </li>
         ))}
       </ul>
