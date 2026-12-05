@@ -3,10 +3,16 @@
 import { useId, useState, type FormEvent } from "react";
 import { bookSlot, useSlots } from "@/lib/slot-store";
 import { formatDate, formatPrice } from "@/lib/slots";
+import { applyFilter, EMPTY_FILTER, groupSlots, type GroupBy, type SlotFilter } from "@/lib/slot-filter";
+import SlotFilters from "./slot-filters";
 
 export default function BookingForm() {
   const id = useId();
   const { slots, loading, error: loadError, reload } = useSlots();
+  const [filter, setFilter] = useState<SlotFilter>(EMPTY_FILTER);
+  const [groupBy, setGroupBy] = useState<GroupBy>("area");
+  const visible = applyFilter(slots, filter);
+  const groups = groupSlots(visible, groupBy);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,15 +85,38 @@ export default function BookingForm() {
   }
 
   return (
+    <div className="flex flex-col gap-6">
+    <SlotFilters
+      slots={slots}
+      value={filter}
+      onChange={setFilter}
+      groupBy={groupBy}
+      onGroupBy={setGroupBy}
+    />
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       {errorBox}
 
       <fieldset className="grid gap-3 md:grid-cols-2 lg:grid-cols-3" disabled={submitting}>
         <legend className="field-label mb-2 md:col-span-full">
-          Scegli uno slot
+          Scegli uno slot ({visible.length} di {slots.length})
           {loading && <span className="ml-2 text-slate-500">(aggiornamento…)</span>}
         </legend>
-        {slots.map((slot) => (
+        {visible.length === 0 && (
+          <p className="rounded-xl bg-white p-4 text-slate-600 md:col-span-full">
+            Nessuno slot con questi filtri. Prova ad allargare le date o azzera i filtri.
+          </p>
+        )}
+        {groups.map((group) => [
+          group.title && (
+            <h2
+              key={`g-${group.title}`}
+              className="mt-2 flex items-baseline gap-2 border-b border-slate-200 pb-1 text-lg font-semibold first-of-type:mt-0 md:col-span-full"
+            >
+              {group.title}
+              <span className="text-sm font-normal text-slate-500">({group.slots.length})</span>
+            </h2>
+          ),
+          ...group.slots.map((slot) => (
           <label
             key={slot.id}
             className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition has-checked:border-indigo-500 has-checked:ring-2 has-checked:ring-indigo-200"
@@ -109,7 +138,8 @@ export default function BookingForm() {
               {formatPrice(slot.priceCents)}
             </span>
           </label>
-        ))}
+          )),
+        ])}
       </fieldset>
 
       <fieldset className="flex w-full flex-col gap-4 md:mx-auto md:max-w-[480px]" disabled={submitting}>
@@ -146,5 +176,6 @@ export default function BookingForm() {
         {submitting ? "Invio in corso…" : "Prenota e paga"}
       </button>
     </form>
+    </div>
   );
 }
