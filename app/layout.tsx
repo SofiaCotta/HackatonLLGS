@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
@@ -28,17 +28,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="it"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-md items-center px-4 py-3">
-            <Link href="/" className="font-semibold text-indigo-700">
+          <nav className="mx-auto flex max-w-md items-center gap-4 px-4 py-3 md:max-w-[1100px]">
+            <Link href="/" className="mr-auto font-display text-lg font-semibold text-indigo-700">
               Peer Up Sapienza
             </Link>
-          </div>
+            <Link href="/prenota" className="text-sm font-semibold text-slate-700 hover:text-indigo-700">
+              Prenota
+            </Link>
+            <Link href="/tutor" className="text-sm font-semibold text-slate-700 hover:text-indigo-700">
+              Diventa tutor
+            </Link>
+          </nav>
         </header>
-        <main className="mx-auto w-full max-w-md flex-1 px-4 py-8">
+        <main className="mx-auto w-full max-w-md flex-1 px-4 py-8 md:max-w-[1100px] md:py-12">
           {children}
         </main>
       </body>
