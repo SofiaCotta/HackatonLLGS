@@ -33,9 +33,9 @@ const reasons = [
 export default function Home() {
   return (
     <div className="flex flex-col gap-14">
-      <section className="flex flex-col gap-8 pt-6">
+      <section className="flex flex-col gap-8 pt-6 md:grid md:grid-cols-2 md:items-center md:gap-12">
         <div className="flex flex-col gap-3">
-          <h1 className="text-3xl font-bold leading-tight tracking-tight">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-5xl">
             Peer Up Sapienza
           </h1>
           <p className="text-xl font-semibold text-indigo-700">
@@ -61,7 +61,7 @@ export default function Home() {
         <h2 id="come-funziona" className="text-2xl font-bold">
           Come funziona
         </h2>
-        <ol className="flex flex-col gap-4">
+        <ol className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-6">
           {steps.map((step, i) => (
             <li key={step.title} className="flex gap-4">
               <span
@@ -83,7 +83,7 @@ export default function Home() {
         <h2 id="perche" className="text-2xl font-bold">
           Perché Peer Up
         </h2>
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 md:grid md:grid-cols-3 md:gap-6">
           {reasons.map((reason) => (
             <li
               key={reason.title}

@@ -82,8 +82,8 @@ export default function BookingForm() {
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       {errorBox}
 
-      <fieldset className="flex flex-col gap-3" disabled={submitting}>
-        <legend className="field-label mb-2">
+      <fieldset className="grid gap-3 md:grid-cols-2 lg:grid-cols-3" disabled={submitting}>
+        <legend className="field-label mb-2 md:col-span-full">
           Scegli uno slot
           {loading && <span className="ml-2 text-slate-500">(aggiornamento…)</span>}
         </legend>
@@ -112,7 +112,7 @@ export default function BookingForm() {
         ))}
       </fieldset>
 
-      <fieldset className="flex flex-col gap-4" disabled={submitting}>
+      <fieldset className="flex w-full flex-col gap-4 md:mx-auto md:max-w-[480px]" disabled={submitting}>
         <div>
           <label htmlFor={`${id}-name`} className="field-label">
             Nome
@@ -142,7 +142,7 @@ export default function BookingForm() {
         </div>
       </fieldset>
 
-      <button type="submit" disabled={submitting} className="btn-primary">
+      <button type="submit" disabled={submitting} className="btn-primary md:mx-auto md:max-w-[480px]">
         {submitting ? "Invio in corso…" : "Prenota e paga"}
       </button>
     </form>
