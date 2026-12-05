@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/slots";
 
-type Booking = { subject: string; tutorName: string; startsAt: string; priceCents: number };
+type Booking = {
+  subject: string;
+  tutorName: string;
+  startsAt: string;
+  priceCents: number;
+  telegramUrl: string | null;
+};
 type State =
   | { kind: "pending" }
   | { kind: "late" }
@@ -52,6 +58,7 @@ export default function SuccessStatus({ sessionId }: { sessionId: string | null 
             tutorName: String(body.tutorName),
             startsAt: String(body.startsAt),
             priceCents: Number(body.priceCents),
+            telegramUrl: typeof body.telegramUrl === "string" ? body.telegramUrl : null,
           });
           return;
         }
@@ -108,6 +115,16 @@ export default function SuccessStatus({ sessionId }: { sessionId: string | null 
             <dt className="text-slate-500">Prezzo</dt>
             <dd className="font-semibold">{formatPrice(state.priceCents)}</dd>
           </dl>
+          {state.telegramUrl && (
+            <a
+              href={state.telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary border-sky-300 text-sky-700 hover:bg-sky-50"
+            >
+              Ricevi la conferma su Telegram
+            </a>
+          )}
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/" className="btn-secondary">Torna alla home</Link>
             <Link href="/prenota" className="btn-primary">Prenota un&apos;altra lezione</Link>

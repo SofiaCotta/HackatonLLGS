@@ -1,6 +1,7 @@
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/checkout';
 import { supabaseAdmin } from '@/lib/supabase';
+import { notifyPaid } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,6 +61,8 @@ export async function POST(req: Request) {
     console.error('handle_stripe', error);
     return new Response('Errore del database', { status: 500 });
   }
+
+  if (updated === true && event.type === 'checkout.session.completed') await notifyPaid(bookingId);
 
   // updated = false → evento già visto (duplicato) oppure prenotazione non più 'pending'.
   console.log(`stripe ${event.type} ${event.id} booking=${bookingId} aggiornato=${updated}`);

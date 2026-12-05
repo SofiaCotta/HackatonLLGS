@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/checkout';
 import { SESSION_RE, findBySession, applyStripe, type SessionBooking } from '@/lib/booking-session';
+import { notifyPaid, telegramLink } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,8 @@ export async function GET(req: Request) {
     const session = await stripe().checkout.sessions.retrieve(sessionId);
     if (session.payment_status === 'paid') {
       // Id "session:..." → se poi arriva il webhook vero, handle_stripe non cambia nulla
-      await applyStripe(`session:${session.id}`, 'checkout.session.completed', booking.id);
+      const changed = await applyStripe(`session:${session.id}`, 'checkout.session.completed', booking.id);
+      if (changed) await notifyPaid(booking.id);
       booking = await findBySession(sessionId);
       if (booking?.status === 'paid') return NextResponse.json(paid(booking));
       console.error(`[booking-status] sessione pagata ma prenotazione ${booking?.id} non pending`);
@@ -45,5 +47,6 @@ function paid(b: SessionBooking) {
     tutorName: b.tutorName,
     startsAt: b.startsAt,
     priceCents: b.priceCents,
+    telegramUrl: b.telegramCode ? telegramLink(b.telegramCode) : null,
   };
 }

@@ -11,12 +11,13 @@ export type SessionBooking = {
   tutorName: string;
   startsAt: string;
   priceCents: number;
+  telegramCode: string;
 };
 
 export async function findBySession(sessionId: string): Promise<SessionBooking | null> {
   const { data, error } = await supabaseAdmin()
     .from('bookings')
-    .select('id, status, slots(subject, tutor_name, starts_at, price_cents)')
+    .select('id, status, telegram_code, slots(subject, tutor_name, starts_at, price_cents)')
     .eq('stripe_session_id', sessionId)
     .maybeSingle();
   if (error) throw error;
@@ -35,15 +36,17 @@ export async function findBySession(sessionId: string): Promise<SessionBooking |
     tutorName: slot?.tutor_name ?? '',
     startsAt: slot?.starts_at ?? '',
     priceCents: Number(slot?.price_cents ?? 0),
+    telegramCode: String(data.telegram_code ?? ''),
   };
 }
 
 // Stessa funzione usata dal webhook: registra l'id una sola volta (idempotente).
-export async function applyStripe(eventId: string, type: string, bookingId: number) {
-  const { error } = await supabaseAdmin().rpc('handle_stripe', {
+export async function applyStripe(eventId: string, type: string, bookingId: number): Promise<boolean> {
+  const { data, error } = await supabaseAdmin().rpc('handle_stripe', {
     p_event: eventId,
     p_type: type,
     p_booking: bookingId,
   });
   if (error) throw error;
+  return data === true;
 }
